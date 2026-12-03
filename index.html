@@ -41,6 +41,18 @@ label{display:inline-block;margin:4px}
 .day.today{border-color:#3b2614;font-weight:700}
 .day.rest{background:#fff6e8;border:2px dashed #8a6240}
 .key{display:inline-block;width:12px;height:12px;border-radius:4px;margin:0 3px 0 8px}
+@keyframes drop{0%{opacity:0;transform:translateY(-45px) scale(.8,1.25)}60%{opacity:1;transform:translateY(6px) scale(1.06,.9)}80%{transform:translateY(-3px) scale(.98,1.03)}100%{opacity:1;transform:none}}
+#cats button,#exlist button,#sublist button,#presets button{animation:drop .5s ease-out backwards}
+#cats button:nth-child(1),#exlist button:nth-child(1),#sublist button:nth-child(1),#presets button:nth-child(1){animation-delay:0.00s}
+#cats button:nth-child(2),#exlist button:nth-child(2),#sublist button:nth-child(2),#presets button:nth-child(2){animation-delay:0.09s}
+#cats button:nth-child(3),#exlist button:nth-child(3),#sublist button:nth-child(3),#presets button:nth-child(3){animation-delay:0.18s}
+#cats button:nth-child(4),#exlist button:nth-child(4),#sublist button:nth-child(4),#presets button:nth-child(4){animation-delay:0.27s}
+#cats button:nth-child(5),#exlist button:nth-child(5),#sublist button:nth-child(5),#presets button:nth-child(5){animation-delay:0.36s}
+#cats button:nth-child(6),#exlist button:nth-child(6),#sublist button:nth-child(6),#presets button:nth-child(6){animation-delay:0.45s}
+button{transition:transform .12s}
+button:active{transform:scale(.95)}
+@media (prefers-reduced-motion:reduce){button{animation:none!important;transition:none}}
+#health input[type=number],#health select{font-size:16px;padding:8px;border-radius:8px;width:120px}
 </style>
 </head>
 <body>
@@ -56,6 +68,22 @@ label{display:inline-block;margin:4px}
 <div class="card" id="home"><h3>Was machst du jetzt?</h3><div id="cats"></div></div>
 <button id="back" class="alt">← Zurück zur Auswahl</button>
 <div class="card" id="sub"><h3 id="subtitle"></h3><div id="sublist"></div><p>Tippe an, was du heute gemacht hast. Nochmal tippen entfernt den Eintrag. Timer und XP folgen später.</p></div>
+<div class="card" id="health">
+  <h3>⌚ Gesundheitsdaten</h3>
+  <p>Eine automatische Verbindung zu Smartwatch oder Health-App gibt es noch nicht. Du kannst deine Werte von heute selbst eintragen.</p>
+  <label><input type="checkbox" id="consent"> Ich willige ein, dass diese Werte in diesem Browser gespeichert werden.</label>
+  <div id="hform">
+    <p>Aktivität<br><select id="h_act"><option value="">keine</option><option>Laufen</option><option>Radfahren</option><option>Schwimmen</option><option>Seilspringen</option></select></p>
+    <p>Distanz (km)<br><input type="number" id="h_km" min="0" max="300" step="0.1" inputmode="decimal"></p>
+    <p>Kalorien (ca. kcal)<br><input type="number" id="h_kcal" min="0" max="10000" inputmode="numeric"></p>
+    <p>Durchschnittspuls<br><input type="number" id="h_pulse" min="30" max="230" inputmode="numeric"></p>
+    <p>Schlaf (Stunden)<br><input type="number" id="h_sleep" min="0" max="24" step="0.1" inputmode="decimal"></p>
+    <button id="hsave">Speichern</button>
+  </div>
+  <p id="hmsg"></p>
+  <p id="hlist"></p>
+  <button id="hdel" class="alt">Gesundheitsdaten löschen</button>
+</div>
 <div class="card" id="plan">
   <h3>Krafttraining: Was wird heute trainiert?</h3>
   <div id="exlist"></div>
@@ -73,7 +101,8 @@ label{display:inline-block;margin:4px}
   <div id="count">0</div>
   <div id="goalbar" style="height:14px;background:var(--soft);border-radius:7px;overflow:hidden"><div id="goalfill" style="height:100%;background:#ffd54a"></div></div>
   <p id="extra"></p>
-  <p id="msg">Stell das Handy seitlich auf, sodass dein ganzer Körper zu sehen ist.</p>
+  <p id="msg">Bereit? Starte die Kamera.</p>
+  <p id="tip" style="background:var(--soft);border-radius:10px;padding:10px"></p>
   <div id="stage"><video id="video" playsinline muted></video></div>
   <button id="start">Kamera starten</button>
   <button id="stop" class="alt">Stopp</button><br>
@@ -105,7 +134,7 @@ label{display:inline-block;margin:4px}
   </div>
   <div id="chrun"><button id="sick" class="alt">Heute krank / verletzt</button><button id="quit" class="alt">Abbrechen</button></div>
 </div>
-<div class="card"><h3>Beute</h3><p id="loot"></p><p id="badges"></p></div>
+<div class="card"><h3>Beute</h3><p id="loot"></p><p id="badges" translate="no"></p></div>
 <button id="reset" class="alt">Alles zurücksetzen</button>
 <div id="party"><div id="partytext"></div><button id="next">Nächstes Training</button><button id="close" class="alt">Weiter</button></div>
 <p><small>Das Video bleibt auf deinem Gerät und wird nicht gespeichert. Gespeichert werden nur dein Spielstand in diesem Browser. Hör bei Schmerzen auf und steigere dich langsam.</small></p>
@@ -124,11 +153,11 @@ function createCounter(lo=100,hi=160){ let phase="start", downAt=0; return funct
 // ids: Körperpunkte (links, rechts), lo/hi: Winkel für eine volle Wiederholung
 const ARM=[[11,13,15],[12,14,16]];
 const EXERCISES={
-  squat:{name:"Kniebeugen",ids:[[23,25,27],[24,26,28]],lo:100,hi:160,joint:"Kniewinkel",tip:"Stell das Handy seitlich auf, sodass dein ganzer Körper zu sehen ist."},
-  push:{name:"Liegestütze",ids:ARM,lo:95,hi:150,joint:"Ellbogenwinkel",tip:"Handy seitlich auf Bodenhöhe, ganzer Körper im Bild."},
-  situp:{name:"Sit-ups",ids:[[11,23,25],[12,24,26]],lo:80,hi:115,joint:"Hüftwinkel",tip:"Handy seitlich auf Bodenhöhe. Beine anwinkeln, ganz ablegen und hochkommen."},
-  curl:{name:"Curls",ids:ARM,lo:60,hi:150,joint:"Ellbogenwinkel",tip:"Stell dich seitlich hin. Arm ganz strecken und ganz beugen."},
-  triceps:{name:"Trizepsstrecken",ids:ARM,lo:80,hi:150,joint:"Ellbogenwinkel",tip:"Stell dich seitlich hin. Arm deutlich beugen und ganz strecken."}
+  squat:{name:"Kniebeugen",ids:[[23,25,27],[24,26,28]],lo:100,hi:160,joint:"Kniewinkel",tip:"Am besten von der Seite, Handy etwa auf Hüfthöhe, 2–3 m entfernt. Kopf bis Füße im Bild."},
+  push:{name:"Liegestütze",ids:ARM,lo:95,hi:150,joint:"Ellbogenwinkel",tip:"Unbedingt von der Seite, Handy knapp über dem Boden, 2–3 m entfernt. So sieht man, wie sich der Ellbogen beugt."},
+  situp:{name:"Sit-ups",ids:[[11,23,25],[12,24,26]],lo:80,hi:115,joint:"Hüftwinkel",tip:"Von der Seite, Handy knapp über dem Boden, 2–3 m entfernt. Beine anwinkeln, ganz ablegen und hochkommen."},
+  curl:{name:"Curls",ids:ARM,lo:60,hi:150,joint:"Ellbogenwinkel",tip:"Von der Seite, der trainierende Arm zeigt zur Kamera. Arm ganz strecken und ganz beugen."},
+  triceps:{name:"Trizepsstrecken",ids:ARM,lo:80,hi:150,joint:"Ellbogenwinkel",tip:"Von der Seite, der trainierende Arm zeigt zur Kamera. Man muss sehen, wie der Unterarm nach hinten geht und dann ganz gestreckt wird."}
 };
 // theme: Akzent, Hintergrund, Karte, zweite Fläche, Schrift auf Akzent
 const CATEGORIES={
@@ -136,6 +165,7 @@ const CATEGORIES={
   cardio:{name:"🏃 Cardio",theme:["#ff8a2a","#1f140c","#352315","#58391f","#1f1005"],items:["Laufen","Radfahren","Seilspringen","Schwimmen"]},
   stretch:{name:"🤸 Dehnen & Strecken",theme:["#9fd3ff","#0f1a26","#1b2c3f","#2e4863","#0b1c2c"],items:["Ganzkörper","Rücken & Nacken","Beine & Hüfte","Schultern & Arme"]},
   yoga:{name:"🧘 Yoga",theme:["#f29ac0","#221019","#391c2b","#5b2e46","#2a0b18"],items:["Morgenroutine","Kraft & Balance","Entspannung"]},
+  health:{name:"⌚ Gesundheitsdaten",theme:["#5ee0d8","#0a1b1c","#133033","#214c50","#042422"]},
   meditation:{name:"🌿 Meditation",theme:["#5fd38d","#0c1c13","#163023","#264d38","#062012"],items:["Atemübung","Achtsamkeit","Vor dem Schlafen"]}
 };
 // Trainings-Wochentage je Häufigkeit (0 = Sonntag)
@@ -163,12 +193,13 @@ function checkChallenge(c,today){ let d=c.start;
 <script type="module">
 const $=id=>document.getElementById(id);
 const now_=()=>new Date().toLocaleDateString("sv");
-const fresh=()=>({xp:0,day:now_(),reps:0,total:0,goal:50,rewarded:false,loot:[],ch:null,debuff:"",titles:[],planDay:"",trained:[],ex:"squat",stash:{},done:{},setDay:"",badges:[],week:4,over:{},rests:{},log:{},since:now_()});
+const fresh=()=>({xp:0,day:now_(),reps:0,total:0,goal:50,rewarded:false,loot:[],ch:null,debuff:"",titles:[],planDay:"",trained:[],ex:"squat",stash:{},done:{},setDay:"",badges:[],week:4,over:{},rests:{},log:{},since:now_(),consent:false,health:{}});
 let s=fresh();
 let session=0;
 let shown=now_().slice(0,7);
 let cat=null; // gewählter Oberbegriff, beim Öffnen immer das Hauptmenü
 try{ s={...s,...JSON.parse(localStorage.getItem("liferpg")||"{}")}; }catch(e){}
+s.badges=s.badges.map(b=>b.replace("Ein-Schlag-Held","One Punch Man"));
 function party(text,next){
   const open=$("party").style.display==="flex";
   $("partytext").innerHTML=open?$("partytext").innerHTML+"<hr>"+text:text;
@@ -196,7 +227,7 @@ function update(){
   if(s.answer) $("checktext").textContent=s.answer; else $("checktext").textContent="Stark, die Hälfte ist geschafft. Wie fühlst du dich? Packst du den Rest jetzt?";
   $("go").style.display=$("later").style.display=s.answer?"none":"inline-block";
   if(planned && s.reps>=goal && !s.rewarded){ s.rewarded=true; const item=dailyLoot(); s.loot.push(item); s.xp+=100; party(`🏆<br>Herzlichen Glückwunsch, erfolgreich bestanden!<br>${s.reps} von ${goal} ${EXERCISES[s.ex].name}<br><br>${item}<br>+100 XP`,true); }
-  if(s.setDay!==t && Object.keys(EXERCISES).every(k=>s.done[k])){ s.setDay=t; s.xp+=500; s.loot.push("🟨 Legendäre Handschuhe des Ganzkörpers"); const badge="👊 Fast schon ein Ein-Schlag-Held"; if(!s.badges.includes(badge)) s.badges.push(badge); party(`👊💥<br>GANZKÖRPER-SET KOMPLETT!<br><br>Errungenschaft: ${badge}<br>🟨 Legendäre Handschuhe<br>+500 XP`,true); }
+  if(s.setDay!==t && Object.keys(EXERCISES).every(k=>s.done[k])){ s.setDay=t; s.xp+=500; s.loot.push("🟨 Legendäre Handschuhe des Ganzkörpers"); const badge="👊 Fast schon ein One Punch Man"; if(!s.badges.includes(badge)) s.badges.push(badge); party(`👊💥<br>GANZKÖRPER-SET KOMPLETT!<br><br>Errungenschaft: <span translate="no">${badge}</span><br>🟨 Legendäre Handschuhe<br>+500 XP`,true); }
   if(s.ch){ const r=checkChallenge(s.ch,t);
     if(r==="won"){ const title=s.ch.name; s.titles.push(title); s.loot.push("🌟 Aura: "+title); s.xp+=s.ch.length*50; s.ch=null; s.debuff=""; party(`🌟⚡🌟<br>SPECIAL MOMENT<br><br>Du hast „${title}“ gemeistert!<br>Deine goldene Aura erwacht.`); }
     else if(r==="failed"){ s.ch=null; let d=t; for(let i=0;i<3;i++) d=nextDay(d); s.debuff=d; party("😔<br>Challenge verpasst.<br>Dein Held ist 3 Tage erschöpft (Stärke −2).<br>Level und Beute bleiben."); }
@@ -250,9 +281,13 @@ function render(){
   const c=CATEGORIES[cat||"strength"], strength=cat==="strength";
   ["--acc","--bg","--card","--soft","--on"].forEach((v,i)=>document.documentElement.style.setProperty(v,c.theme[i]));
   $("home").style.display=cat?"none":"block"; $("back").style.display=cat?"inline-block":"none";
-  $("sub").style.display=cat&&!strength?"block":"none";
+  $("sub").style.display=cat&&!strength&&cat!=="health"?"block":"none";
+  $("health").style.display=cat==="health"?"block":"none";
+  $("consent").checked=s.consent; $("hform").style.display=s.consent?"block":"none";
+  $("hlist").textContent=Object.keys(s.health).sort().reverse().slice(0,7).map(d=>{ const v=s.health[d]; return nice(d)+": "+[v.act,v.km&&v.km+" km",v.kcal&&v.kcal+" kcal",v.pulse&&"Puls "+v.pulse,v.sleep&&v.sleep+" h Schlaf"].filter(Boolean).join(", "); }).join(" | ");
   if(!strength){ $("plan").style.display=$("train").style.display=$("check").style.display="none"; }
   [...$("sublist").children].forEach(b=>{ const on=!!s.log[s.day]?.items?.[b.dataset.item]; b.textContent=(on?"✅ ":"")+b.dataset.name+(on?" · heute eingetragen":""); });
+  $("tip").textContent="📱 "+EXERCISES[s.ex].tip+" Sorge für gutes Licht.";
   renderCalendar();
   $("loot").textContent=s.loot.length?s.loot.slice(-8).join(" · "):"Noch leer. Erreiche dein Tagesziel!";
   $("chsetup").style.display=(s.ch||beginner)?"none":"block"; $("lock").textContent=(!s.ch&&beginner)?`🔒 Gesperrt: Erreiche dein Tagesziel an 7 Tagen (${s.trained.length}/7).`:""; $("chrun").style.display=s.ch?"block":"none";
@@ -270,7 +305,7 @@ function switchEx(key){ if(key===s.ex) return;
   s.stash[s.ex]=Object.fromEntries(FIELDS.map(f=>[f,s[f]]));
   Object.assign(s,{reps:0,total:0,goal:25,rewarded:false,halfDay:"",answer:""},s.stash[key]);
   s.ex=key; session=0; }
-function pick(key){ update(); switchEx(key); $("msg").textContent=EXERCISES[key].tip; delete $("ownerr").dataset.n; $("ownerr").textContent="";
+function pick(key){ update(); switchEx(key); $("msg").textContent="Bereit? Starte die Kamera."; delete $("ownerr").dataset.n; $("ownerr").textContent="";
   if(chOn()||s.done[key]){ choose(s.goal); return; }
   const beginner=s.trained.length<7;
   $("question").textContent=`Wie viele ${EXERCISES[key].name} möchtest du machen?`;
@@ -285,9 +320,18 @@ const shift=n=>{ const [y,m]=shown.split("-").map(Number); shown=new Date(Date.U
 $("prev").onclick=()=>shift(-1); $("nextm").onclick=()=>shift(1);
 $("week").onchange=e=>{ const t=now_(); s.week=+e.target.value; for(const d in s.over) if(d>=t) delete s.over[d]; delete s.rests[t]; update(); };
 $("restbtn").onclick=()=>{ update(); const t=now_(); if(t in s.rests) undoRest(t); else s.rests[t]=takeRest(s,t); update(); };
-$("legend").innerHTML=Object.values(CATEGORIES).map(c=>`<span class="key" style="background:${c.theme[0]}"></span>${c.name.split(" ").slice(1).join(" ")}`).join("")+"<br>😴 Ruhetag · • geplantes Training";
+$("legend").innerHTML=Object.entries(CATEGORIES).filter(([k])=>k!=="health").map(([k,c])=>`<span class="key" style="background:${c.theme[0]}"></span>${c.name.split(" ").slice(1).join(" ")}`).join("")+"<br>😴 Ruhetag · • geplantes Training";
 function tick(){ $("clock").textContent=new Date().toLocaleString("de-DE",{weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 tick(); setInterval(tick,1000);
+const HFIELDS={km:[0,300],kcal:[0,10000],pulse:[30,230],sleep:[0,24]};
+$("consent").onchange=e=>{ s.consent=e.target.checked; $("hmsg").textContent=s.consent?"":"Einwilligung widerrufen. Gespeicherte Werte kannst du unten löschen."; update(); };
+$("hsave").onclick=()=>{ update(); if(!s.consent) return; const t=now_(), v={act:$("h_act").value};
+  for(const [k,[lo,hi]] of Object.entries(HFIELDS)){ const el=$("h_"+k); if(el.validity.badInput||(el.value!==""&&!(+el.value>=lo&&+el.value<=hi))){ $("hmsg").textContent=`Bitte prüfe die Eingaben (erlaubt: ${lo} bis ${hi}).`; return; } if(el.value!=="") v[k]=+el.value; }
+  if(!v.act&&Object.keys(v).length===1){ $("hmsg").textContent="Trag mindestens einen Wert ein."; return; }
+  const old=s.health[t]; if(old?.act&&s.log[t]) delete s.log[t].items["cardio|"+old.act];
+  s.health[t]=v; if(v.act){ const l=s.log[t]||(s.log[t]={strength:false,items:{}}); l.items["cardio|"+v.act]=true; }
+  $("hmsg").textContent="Gespeichert ✅"; update(); };
+twice("hdel",()=>{ for(const [d,v] of Object.entries(s.health)) if(v.act&&s.log[d]) delete s.log[d].items["cardio|"+v.act]; s.health={}; for(const k of ["act",...Object.keys(HFIELDS)]) $("h_"+k).value=""; $("hmsg").textContent="Gelöscht."; update(); });
 $("back").onclick=()=>openCat(null);
 $("cats").replaceChildren(...Object.entries(CATEGORIES).map(([key,c])=>{ const b=document.createElement("button"); b.textContent=c.name; b.style.background=c.theme[0]; b.style.color=c.theme[4]; b.onclick=()=>openCat(key); return b; }));
 $("exlist").replaceChildren(...Object.entries(EXERCISES).map(([key,x])=>{ const b=document.createElement("button"); b.dataset.key=key; b.textContent=x.name; b.onclick=()=>pick(key); return b; }));
@@ -346,7 +390,7 @@ $("start").onclick=async()=>{
           const deg=angle(...sides[0].map(q=>({x:q.x*w,y:q.y*h})));
           if(count(deg,now)) add(1);
           $("msg").textContent=`${x.joint} ${Math.round(deg)}°`;
-        } else $("msg").textContent="Ich sehe dich noch nicht gut genug. "+x.tip;
+        } else $("msg").textContent="Ich sehe dich noch nicht gut genug. Prüfe Position und Licht.";
       }
       requestAnimationFrame(loop);
     };
