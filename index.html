@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Life RPG Prototyp</title>
 <style>
-:root{--acc:#8f7cff;--bg:#14121f;--card:#221f35;--soft:#3a3558;--on:#fff}
+:root{--acc:#7c5cff;--bg:#14121f;--card:#221f35;--soft:#3a3558;--on:#fff}
 body{transition:background .3s}
 #cats button,#sublist button{display:block;width:100%;margin:8px 0}
 #sublist button:disabled{opacity:.65}
@@ -79,6 +79,32 @@ button.alt{background:linear-gradient(180deg,color-mix(in srgb,var(--soft),#fff 
 #cal button{background:linear-gradient(180deg,#a67c56,#6b4a2e);color:#fff}
 #bar,#goalbar{box-shadow:inset 0 1px 3px #0006}
 #fill{background:linear-gradient(180deg,color-mix(in srgb,var(--acc),#fff 30%),var(--acc))}
+.row.locked{opacity:.55}
+.row.got{background:linear-gradient(180deg,#ffe27a,#c8920f);color:#2b1d00}
+#levelup{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:#fff;font-size:20px;text-shadow:0 2px 8px #000;pointer-events:none;background:radial-gradient(circle,#6a4cffee,#12082ef5 70%)}
+#levelup.show{display:flex;animation:lu_fade 3s ease forwards}
+#levelup>div{position:relative}
+#levelup>.rays,#levelup>.ring,#lu_sparks i{position:absolute;left:50%;top:50%}
+.rays{width:200vmax;height:200vmax;margin:-100vmax;border-radius:50%;background:repeating-conic-gradient(#ffd54a44 0 8deg,transparent 8deg 20deg);animation:lu_spin 6s linear infinite}
+.ring{width:200px;height:200px;margin:-100px;border:6px solid #ffd54a;border-radius:50%;box-sizing:border-box;animation:lu_ring 1.2s ease-out infinite}
+.ring.two{animation-delay:.6s;border-color:#fff}
+#lu_sparks i{width:10px;height:10px;margin:-5px;border-radius:50%;background:#ffe27a;box-shadow:0 0 12px 3px #ffb300;opacity:0;animation:lu_spark 1.4s ease-out infinite}
+#lu_icon{font-size:110px;animation:lu_hero 1s cubic-bezier(.2,1.8,.4,1) both}
+.lu_title{font-size:clamp(38px,13vw,64px);font-weight:900;color:#ffd54a;animation:lu_title .8s .25s cubic-bezier(.2,1.8,.4,1) both}
+#lu_level{font-size:34px;font-weight:700;animation:lu_title .8s .55s both}
+@keyframes lu_fade{0%{opacity:0}8%,85%{opacity:1}100%{opacity:0}}
+@keyframes lu_spin{to{transform:rotate(360deg)}}
+@keyframes lu_ring{0%{transform:scale(.2);opacity:1}100%{transform:scale(3);opacity:0}}
+@keyframes lu_spark{0%{transform:none;opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+@keyframes lu_hero{0%{transform:scale(0) rotate(-200deg)}100%{transform:none}}
+@keyframes lu_title{0%{transform:scale(3);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#levelup *{animation:none!important}.rays,.ring,#lu_sparks{display:none}}
+#herowrap{position:relative}
+#gain{position:absolute;left:calc(50% + 56px);top:50%;transform:translateY(-50%);color:#4dff88;font-size:22px;font-weight:900;white-space:nowrap;text-shadow:0 0 10px #00c853aa}
+button{border:1px solid color-mix(in srgb,var(--acc),#fff 28%);text-shadow:0 1px 2px #0004}
+#cats button{background:linear-gradient(180deg,color-mix(in srgb,var(--acc),#fff 12%),color-mix(in srgb,var(--acc),#1a0f3d 32%))}
+button.alt{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 48%,var(--card)),color-mix(in srgb,var(--acc) 22%,var(--card)));border-color:color-mix(in srgb,var(--acc) 65%,var(--card))}
+#cal button{border-color:#c9a279}
 </style>
 </head>
 <body>
@@ -86,7 +112,7 @@ button.alt{background:linear-gradient(180deg,color-mix(in srgb,var(--soft),#fff 
 <h1>Life RPG</h1>
 <div id="clock"></div>
 <div class="card">
-  <div id="hero"></div>
+  <div id="herowrap"><div id="hero"></div><span id="gain"></span></div>
   <div id="rank"></div>
   <p id="stats"></p>
   <div id="bar"><div id="fill"></div></div>
@@ -180,8 +206,12 @@ button.alt{background:linear-gradient(180deg,color-mix(in srgb,var(--soft),#fff 
   </div>
   <div id="chrun"><button id="sick" class="alt">Heute krank / verletzt</button><button id="quit" class="alt">Abbrechen</button></div>
 </div>
-<div class="card"><h3>Beute</h3><p id="loot"></p><p id="badges" translate="no"></p></div>
+<div class="card"><h3>Achievements</h3><div id="badges" translate="no"></div></div>
 <button id="reset" class="alt">Alles zurücksetzen</button>
+<div id="levelup" role="status" aria-live="polite">
+  <div class="rays"></div><div class="ring"></div><div class="ring two"></div><div id="lu_sparks"></div>
+  <div id="lu_icon"></div><div class="lu_title">LEVEL UP!</div><div id="lu_level"></div><div>Du hast aufgelevelt!</div><div id="lu_rank"></div>
+</div>
 <div id="party"><div id="partytext"></div><button id="next">Nächstes Training</button><button id="close" class="alt">Weiter</button></div>
 <p><small>Das Video bleibt auf deinem Gerät und wird nicht gespeichert. Gespeichert werden nur dein Spielstand in diesem Browser. Hör bei Schmerzen auf und steigere dich langsam.</small></p>
 </main>
@@ -207,12 +237,12 @@ const EXERCISES={
 };
 // theme: Akzent, Hintergrund, Karte, zweite Fläche, Schrift auf Akzent
 const CATEGORIES={
-  strength:{name:"💪 Krafttraining",theme:["#8f7cff","#14121f","#221f35","#3a3558","#fff"]},
-  cardio:{name:"🏃 Cardio",theme:["#ff8a2a","#1f140c","#352315","#58391f","#1f1005"],items:["Laufen","Radfahren","Seilspringen","Schwimmen"]},
-  stretch:{name:"🤸 Dehnen & Strecken",theme:["#9fd3ff","#0f1a26","#1b2c3f","#2e4863","#0b1c2c"],items:["Ganzkörper","Rücken & Nacken","Beine & Hüfte","Schultern & Arme"]},
-  yoga:{name:"🧘 Yoga",theme:["#f29ac0","#221019","#391c2b","#5b2e46","#2a0b18"],items:["Morgenroutine","Kraft & Balance","Entspannung"]},
-  health:{name:"⌚ Gesundheitsdaten",theme:["#5ee0d8","#0a1b1c","#133033","#214c50","#042422"]},
-  meditation:{name:"🌿 Meditation",theme:["#5fd38d","#0c1c13","#163023","#264d38","#062012"],items:["Atemübung","Achtsamkeit","Vor dem Schlafen"]}
+  strength:{name:"💪 Krafttraining",btn:"#7c5cff",theme:["#7c5cff","#14121f","#221f35","#3a3558","#fff"]},
+  cardio:{name:"🏃 Cardio",btn:"#c2593f",theme:["#ff8a2a","#1f140c","#352315","#58391f","#1f1005"],items:["Laufen","Radfahren","Seilspringen","Schwimmen"]},
+  stretch:{name:"🤸 Dehnen & Strecken",btn:"#4676d9",theme:["#9fd3ff","#0f1a26","#1b2c3f","#2e4863","#0b1c2c"],items:["Ganzkörper","Rücken & Nacken","Beine & Hüfte","Schultern & Arme"]},
+  yoga:{name:"🧘 Yoga",btn:"#b4489f",theme:["#f29ac0","#221019","#391c2b","#5b2e46","#2a0b18"],items:["Morgenroutine","Kraft & Balance","Entspannung"]},
+  health:{name:"⌚ Gesundheitsdaten",btn:"#1f8796",theme:["#5ee0d8","#0a1b1c","#133033","#214c50","#042422"]},
+  meditation:{name:"🌿 Meditation",btn:"#2a8c66",theme:["#5fd38d","#0c1c13","#163023","#264d38","#062012"],items:["Atemübung","Achtsamkeit","Vor dem Schlafen"]}
 };
 // Trainings-Wochentage je Häufigkeit (0 = Sonntag)
 const PATTERNS={2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,5,6],6:[1,2,3,4,5,6]};
@@ -256,7 +286,7 @@ function checkChallenge(c,today){ let d=c.start;
 <script type="module">
 const $=id=>document.getElementById(id);
 const now_=()=>new Date().toLocaleDateString("sv");
-const fresh=()=>({xp:0,day:now_(),reps:0,total:0,goal:50,rewarded:false,loot:[],ch:null,debuff:"",titles:[],planDay:"",trained:[],ex:"squat",stash:{},done:{},setDay:"",badges:[],week:4,over:{},rests:{},log:{},since:now_(),consent:false,health:{},entries:[],planEx:["squat","push","situp","curl","triceps"],tasks:[{id:"dog",name:"Mit dem Hund laufen",times:3},{id:"fresh",name:"Fresh up",times:1}],ticks:{},boostDay:""});
+const fresh=()=>({xp:0,day:now_(),reps:0,total:0,goal:50,rewarded:false,ch:null,debuff:"",titles:[],planDay:"",trained:[],ex:"squat",stash:{},done:{},setDay:"",badges:[],week:4,over:{},rests:{},log:{},since:now_(),consent:false,health:{},entries:[],planEx:["squat","push","situp","curl","triceps"],tasks:[{id:"dog",name:"Mit dem Hund laufen",times:3},{id:"fresh",name:"Fresh up",times:1}],ticks:{},boostDay:"",seenLevel:0,gainDay:"",gain:0});
 let s=fresh();
 let session=0;
 let shown=now_().slice(0,7);
@@ -288,7 +318,6 @@ function party(text,next){
 }
 $("close").onclick=()=>$("party").style.display="none";
 $("next").onclick=()=>{ $("party").style.display="none"; $("change").onclick(); $("plan").scrollIntoView(); };
-function dailyLoot(){ const r=Math.random(); return r<.05?"🟨 Legendäre Titanstiefel":r<.2?"🟪 Epischer Gürtel":r<.5?"🟦 Seltene Beinschienen":"⬜ Gewöhnliche Bandage"; }
 function update(){
   const t=now_();
   if(s.day!==t){ s.day=t; s.reps=0; s.rewarded=false; s.done={}; for(const x of Object.values(s.stash)){ x.reps=0; x.rewarded=false; x.halfDay=""; x.answer=""; } }
@@ -301,7 +330,7 @@ function update(){
   if(didStrength||s.log[t]){ s.log[t]={items:{},...s.log[t],strength:didStrength};
     const reps={}; for(const k of Object.keys(EXERCISES)){ const n=k===s.ex?s.reps:s.stash[k]?.reps; if(n>0) reps[k]=n; } s.log[t].reps=reps; s.log[t].goals=Object.fromEntries(Object.keys(reps).map(k=>[k,exGoal(k)])); }
   const day=dayItems().items;
-  if(s.boostDay!==t&&day.length>=2&&day.every(x=>x.p>=1)){ s.boostDay=t; s.xp+=200; party("⚡🦸⚡<br>OPTIMALER TAG!<br><br>Übermensch-Booster aktiviert<br>Stärke +5 für heute<br>+200 XP"); }
+  if(s.boostDay!==t&&day.length>=2&&day.every(x=>x.p>=1)){ s.boostDay=t; s.xp+=200; party("⚡🦸⚡<br>OPTIMALER TAG!<br><br>Superhuman-Booster aktiviert<br>Stärke +5 für heute<br>+200 XP"); }
   if(t in s.rests && (didStrength||dayCats(t).includes("cardio"))) undoRest(t);
   const half=Math.ceil(goal/2);
   if(s.reps>=half && s.reps<goal && s.halfDay!==t){ s.halfDay=t; s.answer=""; $("check").style.display="block"; }
@@ -309,11 +338,12 @@ function update(){
   else if(s.halfDay===t) $("check").style.display="block";
   if(s.answer) $("checktext").textContent=s.answer; else $("checktext").textContent="Stark, die Hälfte ist geschafft. Wie fühlst du dich? Packst du den Rest jetzt?";
   $("go").style.display=$("later").style.display=s.answer?"none":"inline-block";
-  if(planned && s.reps>=goal && !s.rewarded){ s.rewarded=true; const item=dailyLoot(); s.loot.push(item); s.xp+=100; party(`🏆<br>Herzlichen Glückwunsch, erfolgreich bestanden!<br>${s.reps} von ${goal} ${EXERCISES[s.ex].name}<br><br>${item}<br>+100 XP`,true); }
-  if(s.setDay!==t && Object.keys(EXERCISES).every(k=>s.done[k])){ s.setDay=t; s.xp+=500; s.loot.push("🟨 Legendäre Handschuhe des Ganzkörpers"); const badge="👊 Fast schon ein One Punch Man"; if(!s.badges.includes(badge)) s.badges.push(badge); party(`👊💥<br>GANZKÖRPER-SET KOMPLETT!<br><br>Errungenschaft: <span translate="no">${badge}</span><br>🟨 Legendäre Handschuhe<br>+500 XP`,true); }
+  if(planned && s.reps>=goal && !s.rewarded){ s.rewarded=true; s.xp+=100; party(`🏆<br>Herzlichen Glückwunsch, erfolgreich bestanden!<br>${s.reps} von ${goal} ${EXERCISES[s.ex].name}<br><br>+100 XP`,true); }
+  if(s.setDay!==t && Object.keys(EXERCISES).every(k=>s.done[k])){ s.setDay=t; s.xp+=500; party(`👊💥<br>GANZKÖRPER-SET KOMPLETT!<br>+500 XP`,true); }
+  checkAchievements();
   if(s.ch){ const r=checkChallenge(s.ch,t);
-    if(r==="won"){ const title=s.ch.name; s.titles.push(title); s.loot.push("🌟 Aura: "+title); s.xp+=s.ch.length*50; s.ch=null; s.debuff=""; party(`🌟⚡🌟<br>SPECIAL MOMENT<br><br>Du hast „${title}“ gemeistert!<br>Deine goldene Aura erwacht.`); }
-    else if(r==="failed"){ s.ch=null; let d=t; for(let i=0;i<3;i++) d=nextDay(d); s.debuff=d; party("😔<br>Challenge verpasst.<br>Dein Held ist 3 Tage erschöpft (Stärke −2).<br>Level und Beute bleiben."); }
+    if(r==="won"){ const title=s.ch.name; s.titles.push(title); s.xp+=s.ch.length*50; s.ch=null; s.debuff=""; party(`🌟⚡🌟<br>SPECIAL MOMENT<br><br>Du hast „${title}“ gemeistert!<br>Deine goldene Aura erwacht.`); }
+    else if(r==="failed"){ s.ch=null; let d=t; for(let i=0;i<3;i++) d=nextDay(d); s.debuff=d; party("😔<br>Challenge verpasst.<br>Dein Held ist 3 Tage erschöpft (Stärke −2).<br>Level und Achievements bleiben."); }
   }
   render();
 }
@@ -349,7 +379,7 @@ function pie(id,parts,center,empty){
   box.innerHTML=`<div class="pie" style="background:conic-gradient(${stops})"><span>${center}</span></div>`+parts.map(p=>`<div class="row"><i style="background:${p.color}"></i>${p.label}: ${Math.round(100*p.value/total)} % (${p.text})</div>`).join(""); }
 function actName(key){ const [c,n]=key.split("|"); return c==="strength"?(EXERCISES[n]?.name||"Krafttraining"):n; }
 function renderStats(){
-  const t=s.day, month=t.slice(0,7), shades=["#ff8a2a","#8f7cff","#5fd38d","#f29ac0","#9fd3ff"];
+  const t=s.day, month=t.slice(0,7), shades=["#ff8a2a","#7c5cff","#5fd38d","#f29ac0","#9fd3ff"];
   const kcal={}; for(const e of s.entries) if(e.d===t&&e.kcal){ const k=e.act||"Ohne Aktivität"; kcal[k]=(kcal[k]||0)+e.kcal; }
   pie("kpie",Object.entries(kcal).map(([k,v],i)=>({label:k,value:v,text:v+" kcal",color:shades[i%5]})),Object.values(kcal).reduce((a,b)=>a+b,0)+" kcal","Heute noch keine Kalorien eingetragen.");
   const m=activityStats(s.log,month+"-01",t), sum=Object.values(m.cats).reduce((a,b)=>a+b,0);
@@ -373,11 +403,34 @@ function renderStats(){
   if(rows.length) $("hlist").replaceChildren(...rows); else $("hlist").textContent="Noch keine Einträge.";
 }
 function el(tag,text,cls){ const e=document.createElement(tag); if(text!=null) e.textContent=text; if(cls) e.className=cls; return e; }
+const ACHIEVEMENTS=[
+  {name:"👣 Der erste Schritt",how:"Erreiche zum ersten Mal ein Tagesziel."},
+  {name:"🏋️ Full Body Workout",how:"Schaffe alle fünf Übungen an einem Tag."},
+  {name:"👊 Fast schon ein One Punch Man",how:"Schaffe das komplette Ganzkörper-Set."}
+];
+function renderBadges(){
+  const rows=ACHIEVEMENTS.map(a=>{ const got=s.badges.includes(a.name); const box=el("div",null,"row"+(got?" got":" locked")); box.append(el("strong",(got?"":"🔒 ")+a.name),el("div",got?"Freigeschaltet":a.how)); return box; });
+  for(const t of s.titles){ const box=el("div",null,"row got"); box.append(el("strong","🌟 "+t),el("div","Challenge gemeistert")); rows.push(box); }
+  $("badges").replaceChildren(...rows);
+}
+function checkAchievements(){
+  const earned=[s.trained.length>0||Object.values(s.done).some(Boolean)||!!s.setDay, !!s.setDay, !!s.setDay];
+  const fresh_=ACHIEVEMENTS.filter((a,i)=>earned[i]&&!s.badges.includes(a.name)).map(a=>a.name);
+  if(fresh_.length){ s.badges.push(...fresh_); party(`🏅<br>Achievement freigeschaltet!<br><br><span translate="no">${fresh_.join("<br>")}</span>`); }
+}
+let levelTimer=0;
+function levelUp(level,rank,icon,newRank){
+  const box=$("levelup"); clearTimeout(levelTimer);
+  $("lu_icon").textContent=icon; $("lu_level").textContent="Level "+level; $("lu_rank").textContent=newRank?"Neuer Rang: "+rank+"!":rank;
+  $("lu_sparks").replaceChildren(...Array.from({length:36},(_,i)=>{ const p=el("i"), a=i/36*2*Math.PI, r=120+(i%3)*70; p.style.setProperty("--x",Math.cos(a)*r+"px"); p.style.setProperty("--y",Math.sin(a)*r+"px"); p.style.animationDelay=(i%3)*.25+"s"; return p; }));
+  box.classList.remove("show"); void box.offsetWidth; box.classList.add("show");
+  levelTimer=setTimeout(()=>box.classList.remove("show"),3000);
+}
 function renderToday(){
   $("today").style.display=cat?"none":"block";
   const {items,resting}=dayItems(), total=dayPercent(items.map(x=>x.p));
   $("dayring").innerHTML=`<div class="pie" style="background:conic-gradient(${total>=100?"#ffd54a":"var(--acc)"} ${total}%,var(--soft) 0)"><span>${total} %</span></div>`;
-  $("daytext").textContent=(s.boostDay===s.day&&total>=100?"⚡ Optimaler Tag! Übermensch-Booster aktiv.":"Schaffe alles für den Übermensch-Booster.")+(resting?" Heute ist Ruhetag, Training zählt nicht mit.":"");
+  $("daytext").textContent=(s.boostDay===s.day&&total>=100?"⚡ Optimaler Tag! Superhuman-Booster aktiv.":"Schaffe alles für den Superhuman-Booster.")+(resting?" Heute ist Ruhetag, Training zählt nicht mit.":"");
   $("tasks").replaceChildren(...items.map(x=>{ const ok=x.p>=1, box=el("div",null,"task"+(ok?" ok":""));
     box.dataset.id=x.id; box.append(el("strong",(ok?"✅ ":"")+x.name),el("div",`${Math.floor(x.p*100)} % · ${x.info}`));
     const m=el("div",null,"meter"), i=el("i"); i.style.width=x.p*100+"%"; m.append(i); box.append(m);
@@ -414,6 +467,9 @@ function renderTraining(){
 function render(){
   const i=levelInfo(s.xp);
   const stage=i.level>=10?["🐉","Legende"]:i.level>=5?["🦸","Held"]:i.level>=3?["🥷","Kämpfer"]:["🧑","Anfänger"];
+  if(!s.seenLevel) s.seenLevel=i.level;
+  if(i.level>s.seenLevel){ const old=s.seenLevel; if(s.gainDay!==s.day){ s.gainDay=s.day; s.gain=0; } s.gain+=i.level-old; s.seenLevel=i.level; levelUp(i.level,stage[1],stage[0],[3,5,10].some(n=>old<n&&i.level>=n)); }
+  $("gain").textContent=s.gainDay===s.day&&s.gain>0?`+${s.gain}LVL`:"";
   $("hero").textContent=stage[0]; $("rank").textContent=stage[1];
   $("stats").textContent=`Level ${i.level} · ${i.into}/${i.need} XP · Stärke ${4+i.level+s.titles.length*10-(s.debuff>s.day?2:0)+(s.boostDay===s.day?5:0)}${s.debuff>s.day?" · 😴 erschöpft":""}`;
   $("hero").className=s.titles.length?"aura":"";
@@ -429,7 +485,6 @@ function render(){
     const g=k==="squat"&&s.ch?s.ch.goal:x?.goal, r=x?.reps||0;
     const info=done?`✅ ${g} von ${g} erledigt (100 %)`:r?`${r} von ${g}`:"";
     b.className=done?"done":""; b.innerHTML=EXERCISES[k].name+(info?`<small>${info}</small><span class="mini"><i style="width:${done?100:Math.min(100,100*r/g)}%"></i></span>`:""); });
-  $("badges").textContent=s.badges.join(" · ");
   const c=CATEGORIES[cat||"strength"], strength=cat==="strength";
   ["--acc","--bg","--card","--soft","--on"].forEach((v,i)=>document.documentElement.style.setProperty(v,c.theme[i]));
   $("home").style.display=cat?"none":"block"; $("back").style.display=cat?"inline-block":"none";
@@ -439,12 +494,11 @@ function render(){
   $("hform").style.display=s.consent&&(adding||!s.entries.length)?"block":"none";
   $("hadd").style.display=s.consent&&!adding&&s.entries.length?"inline-block":"none";
   renderStats();
-  renderToday(); renderTraining();
+  renderToday(); renderTraining(); renderBadges();
   if(!strength){ $("plan").style.display=$("train").style.display=$("check").style.display="none"; }
   [...$("sublist").children].forEach(b=>{ const on=!!s.log[s.day]?.items?.[b.dataset.item]; b.textContent=(on?"✅ ":"")+b.dataset.name+(on?" · heute eingetragen":""); });
   $("tip").textContent="📱 "+EXERCISES[s.ex].tip+" Sorge für gutes Licht.";
   renderCalendar();
-  $("loot").textContent=s.loot.length?s.loot.slice(-8).join(" · "):"Noch leer. Erreiche dein Tagesziel!";
   $("chsetup").style.display=(s.ch||beginner)?"none":"block"; $("lock").textContent=(!s.ch&&beginner)?`🔒 Gesperrt: Erreiche dein Tagesziel an 7 Tagen (${s.trained.length}/7).`:""; $("chrun").style.display=s.ch?"block":"none";
   if(s.ch){ let d=s.ch.start,n=1; while(d<s.day){d=nextDay(d);n++;} $("chinfo").textContent=`${s.ch.name}: Tag ${n} von ${s.ch.length}, Ziel ${s.ch.goal} Kniebeugen. `+(s.ch.sick[s.day]?"Krankheitstag, erhol dich.":s.ch.free.includes(weekday(s.day))?"Heute ist dein freier Tag.":s.ch.met[s.day]?"Heute geschafft ✅":"Heute noch offen."); }
   else $("chinfo").textContent="Halte durch und schalte eine besondere Aura frei.";
@@ -494,7 +548,7 @@ $("planex").replaceChildren(...Object.entries(EXERCISES).map(([k,x])=>{ const l=
 $("addtask").onclick=()=>{ const name=$("newname").value.trim(), times=Number($("newtimes").value);
   if(!name||!Number.isInteger(times)||times<1||times>10){ $("taskerr").textContent="Bitte Name und 1 bis 10 mal pro Tag eingeben."; return; }
   s.tasks.push({id:"t"+Date.now(),name,times}); $("newname").value=""; $("newtimes").value=1; $("taskerr").textContent=""; update(); };
-$("cats").replaceChildren(...Object.entries(CATEGORIES).map(([key,c])=>{ const b=document.createElement("button"); b.textContent=c.name; b.style.setProperty("--acc",c.theme[0]); b.style.color=c.theme[4]; b.onclick=()=>openCat(key); return b; }));
+$("cats").replaceChildren(...Object.entries(CATEGORIES).map(([key,c])=>{ const b=document.createElement("button"); b.textContent=c.name; b.style.setProperty("--acc",c.btn); b.style.color="#fff"; b.onclick=()=>openCat(key); return b; }));
 $("exlist").replaceChildren(...Object.entries(EXERCISES).map(([key,x])=>{ const b=document.createElement("button"); b.dataset.key=key; b.textContent=x.name; b.onclick=()=>pick(key); return b; }));
 $("ownok").onclick=()=>{ const n=Number($("own").value);
   if(!Number.isInteger(n)||n<15||n>100){ $("ownerr").textContent="Bitte eine ganze Zahl von 15 bis 100 eingeben."; return; }
